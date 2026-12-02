@@ -1,0 +1,46 @@
+name: Build Fallen Tech Academy APK
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '*.zip'
+      - '.github/workflows/build.yml'
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Download project
+        uses: actions/checkout@v4
+
+      - name: Extract Android project
+        run: |
+          mkdir extracted
+          unzip -q Fallen_Tech_Academy_Android_Project.zip -d extracted
+          GRADLEW=$(find extracted -type f -name gradlew -print -quit)
+          if [ -z "$GRADLEW" ]; then
+            echo "Gradle wrapper not found in ZIP."
+            exit 1
+          fi
+          echo "PROJECT_DIR=$(dirname "$GRADLEW")" >> "$GITHUB_ENV"
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Build APK
+        run: |
+          cd "$PROJECT_DIR"
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Fallen-Tech-Academy-APK
+          path: extracted/**/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
